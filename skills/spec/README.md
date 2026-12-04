@@ -123,7 +123,7 @@ If the repo already has a specs folder (like `docs/specs/`), that folder is used
 It writes nothing and tells you why when:
 - you call it with no input;
 - the input is too vague to know what should change (e.g. `/spec fix it`);
-- it is not run inside a code repo;
+- it is not run inside a git repo;
 - the ticket or issue cannot be fetched (it shows the exact error);
 - the work is a spike, research, or docs-only change with no code change;
 - the work belongs to another repo (it says what it searched for and where the work seems to belong).
