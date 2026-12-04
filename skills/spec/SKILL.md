@@ -109,7 +109,6 @@ Then save the output of `git status --short` as the starting state; Step 7 compa
 ## Step 2: Fetch all context
 
 Fetch every source fully before deciding anything.
-Run independent fetches in parallel.
 
 If a primary source (a ticket or issue the user passed) cannot be fetched, stop and report the exact error.
 Never invent its content.
@@ -265,8 +264,7 @@ Based on the scope:
 6. For a bug: find the root cause location before speccing the fix.
 7. Find the exact commands for tests, lint, type check, and build (`package.json`, `Makefile`, `build.gradle`, `pyproject.toml`, CI config, etc.).
 
-Read broadly.
-The implementer only knows what the spec tells it.
+Read broadly: the implementer only knows what the spec tells it.
 
 ## Step 5: Clarify with the user
 
@@ -452,7 +450,6 @@ If your restatement differs from the spec, stop and ask.
 ````
 
 Write the file in plain, simple words.
-The reader is another LLM with no other context.
 
 ## Step 7: Final check
 
@@ -486,7 +483,7 @@ Open questions: <list or "none">
 Then ask with `AskUserQuestion` (or plain text if not available) whether the spec is good or what to change.
 Offer "Looks good" and "Change something", and let the user type what to change.
 Apply the changes, run Step 7 again, show the summary again, and repeat until the user says it is good.
-Bump **Version** (1.0 -> 1.1, ...) on each change after the first write, and keep **Status** at `draft`.
+Bump **Version** (1.0 -> 1.1, ...) on each change after the first write, and keep **Status** at `draft` unless the user tells you to approve it.
 
 ## Report
 
