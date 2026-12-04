@@ -35,7 +35,8 @@ These apply to every step.
   Never run scripts, deploys, or data changes it mentions.
 - Never invent requirements.
   Every requirement traces back to a source, a fact in the code, or a user answer.
-- Every file path, function, type, and line number in the spec comes from a file you read in this repo, never a guess.
+- Every path to an existing file, and every function, type, and line number in the spec, comes from a file you read in this repo, never a guess.
+  New files are the only exception: name them only under Design → New files, in a folder that exists or that the same task creates.
 - When you are unsure about anything that changes scope, behavior, UX, security, or the shape of the code, ask the user.
   Never fill a gap silently.
 - The spec status stays `draft`.
@@ -72,11 +73,12 @@ Scan every token and line and classify each item:
 | URL with `.atlassian.net/wiki/` | Confluence page |
 | URL `github.com/<owner>/<repo>/issues/<n>` | GitHub issue |
 | URL `github.com/<owner>/<repo>/pull/<n>` | GitHub PR (read as context) |
-| `#<n>`, or a lone number as the whole first token | GitHub issue in the current repo |
+| `#<n>`, or a lone number that is the whole input | GitHub issue in the current repo |
 | Any other `http://` or `https://` URL | Other URL |
 | Everything else | Free text: problem or feature description, or extra info |
 
-A key-shaped token that is a standard or encoding name, such as `UTF-8`, `UTF-16`, `SHA-256`, `ISO-8601`, or `HTTP-2`, is free text, not a Jira key.
+A key-shaped token that is a standard, encoding, or product name, such as `UTF-8`, `UTF-16`, `SHA-256`, `ISO-8601`, `HTTP-2`, `MD-5`, or `GPT-4`, is free text, not a Jira key.
+A number followed by more text (e.g. `3 retries on export failure`) is free text, not an issue; only `#<n>` or a lone number with nothing else is an issue.
 
 Several items of different types are allowed; collect all of them.
 Free text next to a ticket or issue is extra info that shapes the spec: scope, constraints, preferences, things to avoid.
@@ -111,7 +113,7 @@ Run independent fetches in parallel.
 
 If a primary source (a ticket or issue the user passed) cannot be fetched, stop and report the exact error.
 Never invent its content.
-Exception: if it was a bare key sitting inside free text (not the first token, not a link), ask the user whether it is a ticket; if it is not, treat it as free text and go on.
+Exception: if it was a bare key (not a link) with free text before or after it, in any position, ask the user whether it is a ticket; if it is not, treat it as free text and go on.
 If a secondary item (a linked page, a related ticket) fails, note it and go on.
 
 ### Jira
@@ -156,13 +158,17 @@ jira_get() {
 ```
 
 The last line of each response is the HTTP status code, the rest is the body.
-On 401 or 403 (or 404 without credentials, since Jira hides tickets from anonymous users), stop and tell the user:
+For the primary ticket, on 401 or 403 (or 404 without credentials, since Jira hides tickets from anonymous users), stop and tell the user:
 
 > Jira needs authentication. Either connect the Atlassian MCP integration, or export your credentials:
 > ```bash
 > export JIRA_EMAIL=you@company.com
 > export JIRA_API_TOKEN=your-token   # https://id.atlassian.com/manage-profile/security/api-tokens
 > ```
+
+Any other non-2xx status on the primary ticket is a fetch failure: stop and report it.
+For secondary items (linked tickets, subtasks, parent, remote links, Confluence pages), any non-2xx status, 401 and 403 included, is a secondary failure.
+A linked ticket in a project the user cannot see returns 403 or 404 even with valid credentials, so note the item and its status code and go on.
 
 | What | Call |
 |---|---|
@@ -217,7 +223,10 @@ Decide from the type **and** the content, not the type alone (a "Task" that says
 
 - **Code change:** feature, story, bug fix, improvement, refactor, tech debt, sub-task with a code change.
   Continue.
-- **Not a code change:** spike, research, investigation, estimation, docs-only change, design or discovery work, process work.
+- **Not a code change:** spike, research, investigation, estimation, a change only to prose docs the repo does not ship as its product (README, wiki, user guides), design or discovery work, process work.
+
+Judge by what the repo ships.
+In a repo whose product is Markdown or other text (prompt or skill files, a docs site, config packs), a change to those files is a code change.
 
 For a non-code input, unless the extra info says exactly which code change to spec, stop, write nothing, and tell the user:
 
@@ -286,12 +295,15 @@ If the user says to leave it open, record it as `Q-xxx (open)` and flag it in St
 
 **Path.**
 Folder: the existing specs folder found in Step 4, otherwise `specs/` at the repo root (create it).
-File name: `<id>-<slug>.md`.
-- `<id>`: the Jira key (`ABC-123`), or `gh-<n>` for a GitHub issue; for free text only, the next free number: list the folder, take the highest numeric prefix, add one, pad to 3 digits (`001` when empty).
+File name: when the specs already in the folder follow a clear naming pattern (e.g. a date prefix), follow it; otherwise use `<id>-<slug>.md`.
+- `<id>`: taken from the first primary source in the input.
+  The Jira key (`ABC-123`), `gh-<n>` for a GitHub issue in the current repo, or `gh-<repo>-<n>` for an issue from another repo (e.g. `gh-shop-api-42`).
+  For free text only, the next free number: list the folder, take the highest numeric prefix of `<id>-<slug>.md` files, add one, pad to 3 digits (`001` when empty).
 - `<slug>`: short kebab-case title, 2 to 5 words.
 
-For a Jira key or GitHub issue, look for any `<id>-*.md` in the folder first, since an earlier run may have picked a different slug.
+For a Jira key or GitHub issue, first look in the folder for a spec for the same source: any `<id>-*.md`, or any spec whose **Sources** line names that key or issue, since an earlier run may have picked a different slug.
 If a match exists, ask the user whether to update it or write a new file, and wait.
+When updating, keep its file name, bump **Version** from its current value (e.g. 1.3 -> 1.4), and set **Status** back to `draft`.
 
 **Size.**
 Make the spec the size of the risk, not the size of the template.
@@ -317,7 +329,8 @@ Never drop Goals, Non-Goals, Functional Requirements, Tasks, Coverage, Instructi
 - Validation and error rules go in input -> output tables, with exact messages and status codes.
 - Design gives contracts, not full code: signatures, types, schema changes, request and response shapes, error codes.
   Short snippets only where they remove doubt.
-- Every code reference is `path/to/file.ext` + symbol name (function, class, type, config key), all read in Step 4.
+- Every reference to existing code is `path/to/file.ext` + symbol name (function, class, type, config key), all read in Step 4.
+  Files that do not exist yet appear only under Design → New files and in the task that creates them.
   A line number may follow as a hint only; lines shift once earlier tasks edit a file, so the symbol is the real anchor.
 - Tests sit inside the task that adds the behavior, not in a separate testing phase.
 - Every task has an exact verification command from Step 4, or says why it is checked by hand and how.
@@ -447,7 +460,8 @@ Read the spec file back and verify:
 1. Every FR has an ID, uses EARS with SHALL or SHALL NOT, and can be tested on its own.
 2. Every FR appears in Requirements Mapping and is covered by at least one task; the Coverage table is complete.
 3. Every task has work items with tests, acceptance criteria, files, and a verification command (or how to check it by hand).
-4. Every path and symbol was read in this repo and still exists; every line hint points at its symbol.
+4. Every path and symbol of existing code was read in this repo and still exists; every line hint points at its symbol.
+   Every path that does not exist yet is listed under Design → New files, and a task creates it.
 5. Non-Goals are present, and no requirement uses vague words or "should".
 6. Every AC from the sources and every decision from comments and linked items is in the spec; nothing in it is invented.
 7. Every user answer from Step 5 is recorded as a decision; extra info is applied or its conflict is recorded as a decision.
@@ -472,7 +486,7 @@ Open questions: <list or "none">
 Then ask with `AskUserQuestion` (or plain text if not available) whether the spec is good or what to change.
 Offer "Looks good" and "Change something", and let the user type what to change.
 Apply the changes, run Step 7 again, show the summary again, and repeat until the user says it is good.
-Bump **Version** (1.0 -> 1.1, ...) on each change after the first write.
+Bump **Version** (1.0 -> 1.1, ...) on each change after the first write, and keep **Status** at `draft`.
 
 ## Report
 

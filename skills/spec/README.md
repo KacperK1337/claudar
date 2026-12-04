@@ -49,8 +49,12 @@ IF an order's discount total is below 0, THE ORDER API SHALL reject it with 400 
 ## Tasks
 ### T1: Add discount guard
 **Requirements:** FR-001 · **Depends on:** none
-- [ ] Add the check in src/orders/validate.ts next to validateLineItems()
-- [ ] Add tests for -5 (rejected) and 0 (accepted) in tests/orders/validate.test.ts
+
+- [ ] Add the check in `src/orders/validate.ts` next to `validateLineItems`
+- [ ] Add tests for -5 (rejected) and 0 (accepted) in `tests/orders/validate.test.ts`
+
+**Acceptance criteria:** an order with discount -5 gets 400, an order with discount 0 passes validation
+**Files:** `src/orders/validate.ts`, `tests/orders/validate.test.ts`
 **Verification:** `npm test -- orders`
 ```
 
@@ -99,21 +103,27 @@ no schema changes
 there is a partial attempt in branch feat/old-discount, do not reuse it
 ```
 
+A lone number is read as a GitHub issue only when it is the whole input (`/spec 42`).
+With more text after it, write `#42`, or it is treated as a description.
+
 The spec is saved to `specs/<id>-<slug>.md` at the repo root.
-If the repo already has a specs folder (like `docs/specs/`), that folder is used instead.
-`<id>` is the Jira key, `gh-<number>` for a GitHub issue, or the next free number (`001`, `002`, ...) for a plain description.
+If the repo already has a specs folder (like `docs/specs/`), that folder is used instead, along with its naming pattern if it has one.
+`<id>` comes from the first source you pass: the Jira key, `gh-<number>` for a GitHub issue (`gh-<repo>-<number>` for one from another repo), or the next free number (`001`, `002`, ...) for a plain description.
+If a spec for the same ticket or issue already exists, it asks whether to update it or write a new one.
+An updated spec gets a higher version and goes back to `draft`.
 
 ## What happens when you run it
 1. It sorts your input into tickets, issues, links, and free text, and stops early if there is nothing usable (see below).
 2. It reads every source in full: the ticket or issue, all comments, linked and sub tickets or issues, linked PRs, and Confluence or other pages.
    Later decisions in comments win over the description, and work owned by linked tickets is left out.
-3. It checks that the work is a code change; spikes, research, and docs-only work stop here.
+3. It checks that the work is a code change; spikes, research, and changes only to prose docs stop here.
+   In repos whose product is Markdown or text (like prompt or skill repos), changes to those files count as code.
 4. It checks that the work belongs in the current repo, then reads the code it touches: patterns to copy, helpers to reuse, tests, and the commands for tests, lint, and build.
 5. It asks you about everything that would change scope, behavior, or the code, a few questions at a time with a recommended answer, until nothing is open.
 6. It writes one spec file:
    - requirements in EARS form (`WHEN ..., THE SYSTEM SHALL ...`) with IDs, goals, and non-goals;
    - decisions (including your answers), edge cases, and error rules as input -> output tables;
-   - current state with real file and line references;
+   - current state with real file and symbol references (line numbers only as hints);
    - design: which files change, interfaces, data, and errors;
    - ordered tasks, each with tests, files, and an exact verification command;
    - a coverage table, risks, open questions, and instructions for the LLM that implements it.
@@ -125,8 +135,8 @@ It writes nothing and tells you why when:
 - you call it with no input;
 - the input is too vague to know what should change (e.g. `/spec fix it`);
 - it is not run inside a git repo;
-- the ticket or issue cannot be fetched (it shows the exact error);
-- the work is a spike, research, or docs-only change with no code change;
+- the ticket or issue you passed cannot be fetched (it shows the exact error); a linked ticket it cannot read is only noted, and the run goes on;
+- the work is a spike, research, or a change only to prose docs, with no code change;
 - the work belongs to another repo (it says what it searched for and where the work seems to belong).
 
 ## Safety guarantees
