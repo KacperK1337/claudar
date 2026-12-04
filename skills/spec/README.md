@@ -71,6 +71,7 @@ You need `git`, plus what your input needs:
 ```bash
 ./install.sh spec
 ```
+The install stops if `curl`, `gh`, or `git` is missing, even if you only plan to use Jira.
 
 ## Usage
 Basic shape:
